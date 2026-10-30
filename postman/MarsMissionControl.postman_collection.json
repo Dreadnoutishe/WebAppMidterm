@@ -1,0 +1,840 @@
+{
+  "info": {
+    "name": "Mars Mission Control - Midterm",
+    "description": "Run all requests in order using Collection Runner, with Local environment selected. Stop other UI/API activity during balance checks. Re-runnable on existing data: creates completed/cancelled evidence and earns 5 credits each run. Request 03 expects 409 when storage is already full; that is intentional. Individual requests containing IDs require earlier creation requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "mission_id",
+      "value": ""
+    },
+    {
+      "key": "cancel_id",
+      "value": ""
+    },
+    {
+      "key": "delete_id",
+      "value": ""
+    },
+    {
+      "key": "energy_before",
+      "value": ""
+    },
+    {
+      "key": "energy_ready",
+      "value": ""
+    },
+    {
+      "key": "credits_before",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Database connected\", () => pm.expect(pm.response.json().database).to.eql(\"connected\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Read colony baseline",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/colony",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "colony"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"energy_before\", pm.response.json().energy);",
+              "pm.collectionVariables.set(\"credits_before\", pm.response.json().credits);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Solar recharge (or capacity rejection)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/colony/recharge",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "colony",
+            "recharge"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const old = Number(pm.collectionVariables.get(\"energy_before\"));",
+              "const expected = old === 1000 ? 409 : 200;",
+              "pm.test(\"Recharge or full-capacity rejection\", () => pm.response.to.have.status(expected));",
+              "pm.collectionVariables.set(\"energy_ready\", old === 1000 ? old : old + 1);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Create mission",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/missions",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman Jezero Survey\",\n  \"description\": \"Explore a possible rover route.\",\n  \"mission_type\": \"exploration\",\n  \"energy_cost\": 1,\n  \"reward_credits\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"mission_id\", pm.response.json().id);",
+              "pm.test(\"Starts planned\", () => pm.expect(pm.response.json().status).to.eql(\"planned\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 List all missions",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/missions",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Created mission listed\", () => pm.expect(pm.response.json().some(m => m.id === Number(pm.collectionVariables.get(\"mission_id\")))).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Get by ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/missions/{{mission_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions",
+            "{{mission_id}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Update planned mission",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/missions/{{mission_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions",
+            "{{mission_id}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Updated Postman Survey\",\n  \"description\": \"Explore a possible rover route.\",\n  \"mission_type\": \"mining\",\n  \"energy_cost\": 1,\n  \"reward_credits\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Title updated\", () => pm.expect(pm.response.json().title).to.eql(\"Updated Postman Survey\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Launch mission",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/missions/{{mission_id}}/launch",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions",
+            "{{mission_id}}",
+            "launch"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Active\", () => pm.expect(pm.response.json().status).to.eql(\"active\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Verify energy deduction",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/colony",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "colony"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Exactly one energy spent\", () => pm.expect(pm.response.json().energy).to.eql(Number(pm.collectionVariables.get(\"energy_ready\")) - 1));",
+              "pm.test(\"No premature reward\", () => pm.expect(pm.response.json().credits).to.eql(Number(pm.collectionVariables.get(\"credits_before\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Reject second launch",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/missions/{{mission_id}}/launch",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions",
+            "{{mission_id}}",
+            "launch"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Reject active mission edit",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/missions/{{mission_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions",
+            "{{mission_id}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman Jezero Survey\",\n  \"description\": \"Explore a possible rover route.\",\n  \"mission_type\": \"exploration\",\n  \"energy_cost\": 1,\n  \"reward_credits\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Complete mission",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/missions/{{mission_id}}/complete",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions",
+            "{{mission_id}}",
+            "complete"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Completed\", () => pm.expect(pm.response.json().status).to.eql(\"completed\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Reject duplicate completion",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/missions/{{mission_id}}/complete",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions",
+            "{{mission_id}}",
+            "complete"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Verify single reward",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/colony",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "colony"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Exactly five credits earned\", () => pm.expect(pm.response.json().credits).to.eql(Number(pm.collectionVariables.get(\"credits_before\")) + 5));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Filter completed missions",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/missions?status=completed",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions"
+          ],
+          "query": [
+            {
+              "key": "status",
+              "value": "completed"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Only completed\", () => pm.expect(pm.response.json().every(m => m.status === \"completed\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Create cancellation example",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/missions",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Cancelled supply delivery\",\n  \"description\": \"Explore a possible rover route.\",\n  \"mission_type\": \"exploration\",\n  \"energy_cost\": 1,\n  \"reward_credits\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"cancel_id\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Cancel planned mission",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/missions/{{cancel_id}}/cancel",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions",
+            "{{cancel_id}}",
+            "cancel"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Cancelled\", () => pm.expect(pm.response.json().status).to.eql(\"cancelled\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Create expensive mission",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/missions",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Energy check example\",\n  \"description\": \"Explore a possible rover route.\",\n  \"mission_type\": \"exploration\",\n  \"energy_cost\": 1000,\n  \"reward_credits\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"delete_id\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Reject insufficient energy",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/missions/{{delete_id}}/launch",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions",
+            "{{delete_id}}",
+            "launch"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Delete planned mission",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/missions/{{delete_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions",
+            "{{delete_id}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Confirm deleted mission is missing",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/missions/{{delete_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions",
+            "{{delete_id}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Reject invalid mission",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/missions",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman Jezero Survey\",\n  \"description\": \"Explore a possible rover route.\",\n  \"mission_type\": \"exploration\",\n  \"energy_cost\": -10,\n  \"reward_credits\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Reject invalid recharge",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/colony/recharge",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "colony",
+            "recharge"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 Reject completed mission deletion",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/missions/{{mission_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "missions",
+            "{{mission_id}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

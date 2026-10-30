@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{base_url}}/colony/recharge"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "amount": 0
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test("HTTP 422", () => pm.response.to.have.status(422));
+    language: text/javascript
+order: 23000

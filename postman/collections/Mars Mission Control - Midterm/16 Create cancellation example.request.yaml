@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{base_url}}/missions"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Cancelled supply delivery",
+      "description": "Explore a possible rover route.",
+      "mission_type": "exploration",
+      "energy_cost": 1,
+      "reward_credits": 5
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201", () => pm.response.to.have.status(201));
+      pm.collectionVariables.set("cancel_id", pm.response.json().id);
+    language: text/javascript
+order: 16000

@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{base_url}}/missions/{{mission_id}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Updated Postman Survey",
+      "description": "Explore a possible rover route.",
+      "mission_type": "mining",
+      "energy_cost": 1,
+      "reward_credits": 5
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("Title updated", () => pm.expect(pm.response.json().title).to.eql("Updated Postman Survey"));
+    language: text/javascript
+order: 7000

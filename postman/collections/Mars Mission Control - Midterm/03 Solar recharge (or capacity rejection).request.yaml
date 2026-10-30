@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/colony/recharge"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "amount": 1
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const old = Number(pm.collectionVariables.get("energy_before"));
+      const expected = old === 1000 ? 409 : 200;
+      pm.test("Recharge or full-capacity rejection", () => pm.response.to.have.status(expected));
+      pm.collectionVariables.set("energy_ready", old === 1000 ? old : old + 1);
+    language: text/javascript
+order: 3000

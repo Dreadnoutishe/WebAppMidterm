@@ -1,0 +1,9 @@
+$kind: collection
+description: "Run all requests in order using Collection Runner, with Local environment selected. Stop other UI/API activity during balance checks. Re-runnable on existing data: creates completed/cancelled evidence and earns 5 credits each run. Request 03 expects 409 when storage is already full; that is intentional. Individual requests containing IDs require earlier creation requests."
+variables:
+  mission_id: ""
+  cancel_id: ""
+  delete_id: ""
+  energy_before: ""
+  energy_ready: ""
+  credits_before: ""

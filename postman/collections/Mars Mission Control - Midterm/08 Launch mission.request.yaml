@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{base_url}}/missions/{{mission_id}}/launch"
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("Active", () => pm.expect(pm.response.json().status).to.eql("active"));
+    language: text/javascript
+order: 8000

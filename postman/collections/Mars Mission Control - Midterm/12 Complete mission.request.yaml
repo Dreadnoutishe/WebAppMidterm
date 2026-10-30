@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{base_url}}/missions/{{mission_id}}/complete"
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("Completed", () => pm.expect(pm.response.json().status).to.eql("completed"));
+    language: text/javascript
+order: 12000

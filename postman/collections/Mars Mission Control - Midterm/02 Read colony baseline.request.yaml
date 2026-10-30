@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{base_url}}/colony"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.collectionVariables.set("energy_before", pm.response.json().energy);
+      pm.collectionVariables.set("credits_before", pm.response.json().credits);
+    language: text/javascript
+order: 2000

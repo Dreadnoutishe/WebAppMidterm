@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/missions"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Postman Jezero Survey",
+      "description": "Explore a possible rover route.",
+      "mission_type": "exploration",
+      "energy_cost": -10,
+      "reward_credits": 5
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test("HTTP 422", () => pm.response.to.have.status(422));
+    language: text/javascript
+order: 22000

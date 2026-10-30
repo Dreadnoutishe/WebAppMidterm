@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{base_url}}/missions?status=completed"
+method: GET
+queryParams:
+  status: completed
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("Only completed", () => pm.expect(pm.response.json().every(m => m.status === "completed")).to.be.true);
+    language: text/javascript
+order: 15000
