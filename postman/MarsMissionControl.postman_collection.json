@@ -1,10 +1,28 @@
 {
   "info": {
     "name": "Mars Mission Control - Midterm",
-    "description": "Run all requests in order using Collection Runner, with Local environment selected. Stop other UI/API activity during balance checks. Re-runnable on existing data: creates completed/cancelled evidence and earns 5 credits each run. Request 03 expects 409 when storage is already full; that is intentional. Individual requests containing IDs require earlier creation requests.",
+    "description": "Register an operator in the dashboard, set operator_username and operator_password locally in the Mars Local environment, and run the collection in order. Request 00 supplies the access token. Run against a quiet instance during the balance checks. Each run leaves completed and cancelled mission evidence.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const token = pm.collectionVariables.get('operator_token');",
+          "if (token && !/^0[012] /.test(pm.info.requestName)) {",
+          "  pm.request.headers.upsert({ key: 'Authorization', value: `Bearer ${token}` });",
+          "}"
+        ]
+      }
+    }
+  ],
   "variable": [
+    {
+      "key": "operator_token",
+      "value": ""
+    },
     {
       "key": "mission_id",
       "value": ""
@@ -31,6 +49,40 @@
     }
   ],
   "item": [
+    {
+      "name": "00 Sign in as operator",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/auth/login",
+        "body": { "mode": "raw", "raw": "{{operator_login_body}}", "options": { "raw": { "language": "json" } } }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset('operator_token');",
+              "pm.variables.set('operator_login_body', JSON.stringify({",
+              "  username: pm.environment.get('operator_username'),",
+              "  password: pm.environment.get('operator_password')",
+              "}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Operator signed in', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set('operator_token', pm.response.json().access_token);"
+            ]
+          }
+        }
+      ]
+    },
     {
       "name": "01 Health",
       "request": {

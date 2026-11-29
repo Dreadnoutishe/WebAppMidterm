@@ -2,3 +2,7 @@ name: Mars Local
 values:
   - key: base_url
     value: 'http://localhost:8000'
+  - key: operator_username
+    value: ''
+  - key: operator_password
+    value: ''

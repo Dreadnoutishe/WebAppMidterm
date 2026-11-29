@@ -1,39 +1,39 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101317"><title>Mars Mission Control</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101318">
+  <meta name="description" content="Manage Mars colony missions, fleet assignments, and energy reserves.">
+  <title>Mars Mission Control</title>
   <link rel="stylesheet" href="/src/styles.css">
 </head>
 <body>
-<div class="shell">
-  <aside>
-    <a class="brand" href="/" aria-label="Mars Mission Control home"><span class="brand-mark">M</span><span>MARS<span class="brand-sub">MISSION CONTROL</span></span></a>
-    <p class="nav-label">OPERATIONS</p><a class="nav active" href="#missions">◈ &nbsp; Mission overview</a>
-    <a class="nav" href="#resources">◉ &nbsp; Colony resources</a>
-    <div class="outpost"><span class="orbit"></span><p>ARES OUTPOST</p><small>Jezero Crater · Mars<br>Colony operations simulator</small></div>
-  </aside>
-  <main>
-    <header><span>COMMAND CENTER <span class="slash">/</span> OVERVIEW</span><span id="connection" role="status">Connecting…</span></header>
-    <section class="hero"><div><p class="eyebrow">EXPLORE. EXTRACT. EXPAND.</p><h1>Every mission<br>moves us forward.</h1><p class="muted">Plan the next expedition. Manage the energy.<br>Keep Ares Outpost moving.</p><button class="primary" id="new-mission">＋ Create mission</button></div><div class="planet-wrap" aria-hidden="true"><div class="orbit-ring"></div><div class="planet"></div><span class="planet-label">MARS / ARES SECTOR</span></div></section>
-    <section class="stats" id="resources" aria-label="Colony resources">
-      <article><span class="stat-label">AVAILABLE ENERGY <span>↯</span></span><div><strong id="energy">—</strong><span class="unit"> / 1,000</span></div><div class="energy-track"><span id="energy-bar"></span></div><button id="recharge" class="text-button">＋ Collect 100 solar energy</button></article>
-      <article><span class="stat-label">COLONY CREDITS <span>◇</span></span><div><strong id="credits">—</strong><span class="unit"> CR</span></div><p class="stat-foot">Earned from completed missions</p></article>
-      <article><span class="stat-label">ACTIVE MISSIONS <span>↗</span></span><div><strong id="active-count">—</strong></div><p class="stat-foot">Expeditions currently in progress</p></article>
-      <article><span class="stat-label">MISSIONS COMPLETED <span>✓</span></span><div><strong id="completed-count">—</strong></div><p class="stat-foot">Successful returns to the colony</p></article>
-    </section>
-    <section id="missions"><div class="section-heading"><div><p class="eyebrow">MISSION OPERATIONS</p><h2>Expedition board</h2></div><button id="refresh" class="secondary">↻ Refresh</button></div>
-    <div class="toolbar"><div class="filters" role="group" aria-label="Filter by mission status"><button class="selected" data-filter="all" aria-pressed="true">All missions</button><button data-filter="planned" aria-pressed="false">Planned</button><button data-filter="active" aria-pressed="false">Active</button><button data-filter="completed" aria-pressed="false">Completed</button><button data-filter="cancelled" aria-pressed="false">Cancelled</button></div><label class="search"><span class="sr-only">Search missions</span><input id="search" type="search" placeholder="Search missions…"></label></div>
-    <div id="mission-list" class="mission-grid" aria-live="polite"><p class="empty">Connecting to mission control…</p></div></section>
-    <footer><span>ARES OUTPOST · MISSION CONTROL v1.0</span><span>Local colony simulation</span></footer>
-  </main>
-</div>
-<dialog id="mission-dialog"><form id="mission-form"><div class="dialog-heading"><div><p class="eyebrow">MISSION PLANNING</p><h2 id="form-title">New expedition</h2></div><button type="button" class="icon-button" id="close-dialog" aria-label="Close form">×</button></div>
-<label>Mission title<input name="title" required maxlength="100" placeholder="Survey Jezero Crater"></label>
-<label>Description<textarea name="description" maxlength="1000" rows="3" placeholder="Describe the objective of this expedition"></textarea></label>
-<label>Mission type<select name="mission_type"><option value="exploration">Exploration</option><option value="mining">Mining</option><option value="delivery">Delivery</option></select></label>
-<div class="form-row"><label>Energy cost<input name="energy_cost" type="number" required min="1" max="1000" step="1" value="30"></label><label>Reward credits<input name="reward_credits" type="number" required min="0" max="10000" step="1" value="50"></label></div>
-<p class="muted small">Energy is spent at launch. Credits are earned on completion.</p><p id="form-error" role="alert"></p><button class="primary" type="submit" id="save-mission">Create mission</button></form></dialog>
-<div id="toast" role="status" hidden></div>
-<script type="module" src="/src/app.js"></script>
-</body></html>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Workspace">
+      <a class="brand" href="/" data-route aria-label="Ares Mission Control overview">
+        <span class="brand-mark" id="brand-icon"></span>
+        <span>ARES <small>MISSION CONTROL</small></span>
+      </a>
+      <nav id="navigation" aria-label="Main navigation"></nav>
+      <div id="sidebar-account" class="sidebar-account"></div>
+    </aside>
+    <div class="frame">
+      <header class="topbar">
+        <div id="breadcrumb" class="breadcrumb">Mission Control</div>
+        <div class="topbar-actions">
+          <span id="connection" class="connection" role="status">Connecting</span>
+          <div id="topbar-account"></div>
+        </div>
+      </header>
+      <main id="main" tabindex="-1" aria-busy="true">
+        <div class="state-box" role="status">Connecting to Mission Control…</div>
+      </main>
+    </div>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>

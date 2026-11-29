@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{base_url}}/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: "{{operator_login_body}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.unset('operator_token');
+      pm.variables.set('operator_login_body', JSON.stringify({
+        username: pm.environment.get('operator_username'),
+        password: pm.environment.get('operator_password')
+      }));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Operator signed in', () => pm.response.to.have.status(200));
+      if (pm.response.code === 200) pm.collectionVariables.set('operator_token', pm.response.json().access_token);
+    language: text/javascript
+order: 500

@@ -24,6 +24,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       DB_HOST: db
       DB_PORT: 5432
+      JWT_SECRET: ${JWT_SECRET:-}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     networks: [mars_network]
@@ -41,11 +42,16 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "127.0.0.1:${WEB_PORT:-8080}:80"
+      - "127.0.0.1:${WEB_PORT:-8090}:80"
     networks: [mars_network]
     depends_on:
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     restart: unless-stopped
 
 networks:

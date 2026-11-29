@@ -1,6 +1,16 @@
 $kind: collection
-description: "Run all requests in order using Collection Runner, with Local environment selected. Stop other UI/API activity during balance checks. Re-runnable on existing data: creates completed/cancelled evidence and earns 5 credits each run. Request 03 expects 409 when storage is already full; that is intentional. Individual requests containing IDs require earlier creation requests."
+name: Mars Mission Control - Midterm
+description: "Register an operator in the dashboard, set operator_username and operator_password locally in the Mars Local environment, and run the collection in order. Request 00 supplies the access token. Run against a quiet instance during the balance checks. Each run leaves completed and cancelled mission evidence."
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      const token = pm.collectionVariables.get('operator_token');
+      if (token && !/^0[012] /.test(pm.info.requestName)) {
+        pm.request.headers.upsert({ key: 'Authorization', value: `Bearer ${token}` });
+      }
+    language: text/javascript
 variables:
+  operator_token: ""
   mission_id: ""
   cancel_id: ""
   delete_id: ""
